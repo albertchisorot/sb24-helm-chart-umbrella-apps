@@ -1,0 +1,44 @@
+version: 0.2
+
+env:
+  shell: bash
+  variables: 
+    registry: 017264133527.dkr.ecr.eu-west-1.amazonaws.com
+    repository: sbk-digital/helm-charts/umbrella-app-of-apps
+    
+
+phases:
+  install: 
+    commands: 
+      - curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+      - chmod 700 get_helm.sh
+      - ./get_helm.sh
+      - jq --version
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR...
+      - aws ecr get-login-password --region eu-west-1 | docker login --username AWS --password-stdin $registry
+      - echo Compare current helm chart build version and existing helm versions
+      - export chart_path=$(pwd)
+      - echo $chart_path
+      - version=$(grep "version:" $chart_path/Chart.yaml)
+      - echo $version
+      - IFS=":" read -r key value <<< "$version"
+      - value="${value#"${value%%[![:space:]]*}"}"
+      - value="${value%"${value##*[![:space:]]}"}"
+      - echo $value
+      - chmod +x ./compare_tags.sh
+      - ./compare_tags.sh $registry $repository $value
+  build:
+    commands:
+      - echo Packaging the Helm chart...
+      - mkdir /chart-destination
+      - helm package $chart_path --destination /chart-destination
+      - export chart_package=$(find /chart-destination -name '*.tgz')
+  post_build:
+    
+  - :
+      - echo Pushing the packaged Helm chart to Amazon ECR...
+      - echo $chart_package
+      - helm push $chart_package oci://$registry
+

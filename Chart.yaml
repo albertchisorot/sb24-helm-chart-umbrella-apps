@@ -1,0 +1,9 @@
+apiVersion: v2
+description: SA Digital Umbella App of Apps
+keywords:
+  - argo apps
+maintainers:
+  - email: manuel.ernesto@standardbank.co.ao
+    name: Manuel Ernesto
+name: umbrella-app-of-apps
+version: 0.0.9

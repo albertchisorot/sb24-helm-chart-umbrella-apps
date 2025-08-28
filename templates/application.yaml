@@ -1,0 +1,43 @@
+{{- define "appProject.name" }}
+  {{- printf "%s-apps" .name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- define "appProject.fullName" }}
+  {{- printf "%s-apps-%s-%s" .name .env .region | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- range .Values.applications }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ include "appProject.fullName" . }}
+  namespace: {{ $.Values.chart.namespace }}
+  labels:
+    app: {{ include "appProject.name" . }}
+    env: {{ .env }}
+    region: {{ .region }}
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  # Sync policy
+  syncPolicy:
+    retry:
+      limit: 3
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  project: app-of-apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ $.Values.chart.namespace }}
+  sources:
+  - chart: {{ default "" $.Values.chart.prefix }}app-of-apps
+    targetRevision: {{ $.Values.chart.version }}
+    repoURL: {{ $.Values.chart.repoURL }}
+    helm:
+      valueFiles:
+      - {{ printf "$values/%s" .valueFiles.path | clean }}
+  - repoURL: {{ .valueFiles.repository }}
+    targetRevision: {{ default "master" .valueFiles.targetRevision }}
+    ref: values
+{{- end }}

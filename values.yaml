@@ -1,0 +1,10 @@
+chart:
+  version: 0.0.5
+applications:
+- region: sb24
+  env: cicd
+  name: platform
+  valueFiles:
+    repository: 'https://git-codecommit.eu-west-1.amazonaws.com/v1/repos/sadigital_bb_values_platform_cicd_afs1'
+    path: /apps/platform-cicd-afs1.yaml
+  
